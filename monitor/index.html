@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Baby monitor</title>
+<meta name="claude:search" content="A working baby monitor web page for two devices. One device uses its real camera and microphone to notice movement, loud sound, a drawn danger zone and a covered camera. The other sounds an alarm, shows status and snapshots, and plays recorded lullabies or parent phrases on the baby's device. Dark teal, large buttons.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f2b33;--card:#1a3d46;--line:#2f5a64;--ink:#fff6e9;--soft:#b9cdd0;--sun:#ffd58a;--coral:#ff8c6e;--dark:#2a1511}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 "Baloo 2","Trebuchet MS",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:620px;margin:auto;padding:20px 16px 48px;display:grid;gap:18px}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:700}h2{font-size:21px;line-height:1.2;margin:0;font-weight:700}p{margin:0}
+.soft{color:var(--soft);font-size:15px}
+button,select,input[type=text]{font:inherit;color:inherit;border:0;border-radius:22px;min-height:48px;padding:8px 18px;background:var(--card);touch-action:manipulation}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}select,input[type=text]{width:100%;font-size:16px}
+.go{background:var(--coral);color:var(--dark);font-weight:700;font-size:20px;min-height:60px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 130px}
+.card{background:var(--card);border-radius:24px;padding:16px;display:grid;gap:12px}.card button,.card select,.card input[type=text]{background:var(--bg)}.card .go{background:var(--coral)}
+label.ck{display:flex;gap:12px;align-items:flex-start}label.ck input{width:26px;height:26px;flex:none;accent-color:var(--coral)}
+.pick button{text-align:start;padding:18px;border-radius:26px;display:grid;gap:4px}.pick b{font-size:22px}.pick .go{background:var(--sun)}
+.seg{display:flex;background:var(--bg);border-radius:24px;padding:4px}.seg button{flex:1;background:none!important;color:var(--soft);min-height:44px;padding:4px 8px}.seg [aria-pressed=true]{background:var(--ink)!important;color:var(--dark)}
+input[type=range]{width:100%;height:36px;accent-color:var(--coral)}
+.note{background:#79501a;border-radius:18px;padding:12px 16px}
+.log{list-style:none;margin:0;padding:0}.log li{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);align-items:center;flex-wrap:wrap}.log time{color:var(--soft);flex:0 0 5.5em}.log img{width:100%;border-radius:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#p-clips [aria-pressed=true]{background:var(--sun);color:var(--dark)}#p-every{margin-top:6px}</style></head><body>
+<main id="home">
+<h1>Baby monitor</h1><p>First working version. It uses a real camera and microphone to notice movement and loud sound, without AI.</p>
+<p class="note">An adult must be home and close by whenever this runs. It can miss things, and it does not check breathing.</p>
+<div class="pick" style="display:grid;gap:12px"><button class="go" id="r-baby"><b>This device watches the baby</b><span>Spare phone, tablet or laptop with a camera</span></button><button id="r-parent"><b>This is a parent’s phone</b><span>Gets the alarm, status and photos</span></button></div>
+<p class="soft">Open this page on both devices with the same Claude account. On a phone, use Safari or Chrome, because the Claude app cannot give the camera to a page. Keep the page open on both.</p>
+</main>
+
+<style>
+#view{position:relative;border-radius:22px;overflow:hidden;background:#071519;aspect-ratio:4/3;touch-action:none}
+#view video,#view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.z{position:absolute;border:3px solid var(--sun);border-radius:12px;pointer-events:none}.z.d{border-color:#ff5a45;background:#ff5a4530}
+.z b{position:absolute;left:6px;top:4px;background:#0f2b33d9;border-radius:10px;padding:0 9px;font-size:14px;font-weight:600;white-space:nowrap}
+.z i{position:absolute;width:44px;height:44px;margin:-22px;pointer-events:auto;display:grid;place-items:center;cursor:grab;touch-action:none}.z i::after{content:"";width:20px;height:20px;border-radius:50%;background:var(--sun)}.z.d i::after{background:#ff5a45}
+.meter{display:grid;grid-template-columns:5.5em 1fr;gap:10px;align-items:center;font-size:15px}.meter div{height:12px;border-radius:6px;background:var(--bg);overflow:hidden}.meter div i{display:block;height:100%;width:0;background:var(--sun)}
+#night{position:fixed;inset:0;z-index:5;background:#000;display:grid;place-content:center;text-align:center;color:#5c5140;gap:8px;border-radius:0;font-weight:500}
+</style>
+<main id="baby" hidden>
+<div><h1 id="b-st">Set up the camera</h1><p class="soft" id="b-sub">Point it at the whole cot or play area.</p></div>
+<p class="note" id="b-err" role="alert" hidden></p>
+<button class="go" id="cam">Turn on camera and microphone</button>
+<div id="view" hidden><video id="v" playsinline muted autoplay></video><div class="z" id="zw"><b>Watch zone</b><i data-c="00"></i><i data-c="10"></i><i data-c="01"></i><i data-c="11"></i></div><div class="z d" id="zd" hidden><b>Danger zone</b><i data-c="00"></i><i data-c="10"></i><i data-c="01"></i><i data-c="11"></i></div></div>
+<div id="meters" class="card" hidden><div class="meter">Movement<div><i id="mm"></i></div></div><div class="meter">Sound<div><i id="ms"></i></div></div><p class="soft" id="b-link">Parent phone: not connected yet</p></div>
+<div id="running" class="row" hidden><button id="b-dark">Dark screen</button><button id="b-pause">Pause 10 min</button><button id="b-stop">Stop watching</button></div>
+<button id="b-sound" hidden>Stop sound</button>
+<div id="setup" style="display:grid;gap:18px" hidden>
+<div class="card"><h2>What is the baby doing?</h2><div class="seg"><button id="md-cot">In the cot</button><button id="md-play">Playing on the floor</button></div><p class="soft" id="md-t"></p>
+<label class="ck"><input type="checkbox" id="use-d"><span>Add a red danger zone, such as the cot rail, stairs, a door or a bed edge</span></label></div>
+<div class="card"><h2>Sensitivity</h2><label>Movement <input type="range" id="s-move" min="1" max="5"></label><label>Sound <input type="range" id="s-hear" min="1" max="5"></label></div>
+<div class="card"><h2>Your voice</h2><p class="soft">Record a lori, the baby’s name or “Mama is coming”. Recordings stay on this device.</p><input type="text" id="c-name" maxlength="24" placeholder="Name, such as Mama’s lori" aria-label="Recording name"><div class="row"><button id="c-rec">Record</button></div><ul class="log" id="c-list"></ul>
+<label>When the baby is loud, alert you first, then play <select id="soothe"></select></label><label>Volume <input type="range" id="vol" min="1" max="10"></label></div>
+<div class="card"><h2>Photos</h2><label class="ck"><input type="checkbox" id="share"><span>Send photos to the parent phone. They pass through Claude’s servers to the other device and are not saved there by this page. Video never leaves this device.</span></label></div>
+<div class="card"><h2>Before you start</h2><label class="ck"><input type="checkbox" class="must" id="k1"><span>This device and its cable are at least 1 metre from the cot and cannot be reached or pulled</span></label><label class="ck"><input type="checkbox" class="must" id="k2"><span>It is plugged in, and nothing covers it</span></label><label class="ck"><input type="checkbox" class="must" id="k3"><span>An adult is home and can reach the baby quickly</span></label><button class="go" id="start" disabled>Start watching</button></div>
+</div>
+<div class="card" id="b-run" hidden><h2>How long it has run</h2><p id="run-t"></p><p class="soft" id="run-g"></p></div>
+<div id="b-logw" hidden><h2>Events</h2><ul class="log" id="b-log"></ul></div>
+<button class="soft" id="b-back">Change role</button>
+</main>
+<button id="night" hidden><span id="n-st">Watching</span><span style="font-size:14px">Tap to wake the screen</span></button>
+
+<style>
+#p-face{display:grid;place-items:center;border-radius:28px;padding:34px 16px;text-align:center;background:var(--card);gap:4px}#p-face h1{font-size:46px}
+#p-face[data-s=quiet]{background:#1d4f58}#p-face[data-s=moving]{background:#2f6f5a}#p-face[data-s=loud]{background:#9a5a1c}#p-face[data-s=lost]{background:#7d2018}
+#p-photo{width:100%;border-radius:22px;display:block}
+#alarm{position:fixed;inset:0;z-index:9;background:#8d2117;display:grid;align-content:center;justify-items:center;gap:16px;padding:20px;text-align:center;overflow:auto}#alarm.attention{background:#79501a}#alarm>*{width:min(100%,460px)}#alarm h2{font-size:40px;line-height:1.05}#alarm p{font-size:19px}#alarm img{border-radius:20px;border:4px solid var(--ink)}
+#a-ok{background:var(--ink);color:var(--dark);font-size:25px;font-weight:700;min-height:84px;border-radius:32px}#a-no{background:none;text-decoration:underline;text-underline-offset:4px}
+</style>
+<main id="parent" hidden>
+<div id="p-pre" style="display:grid;gap:8px"><h1>Parent’s phone</h1><p>You get a loud alarm when the baby’s device notices something, or when it stops answering for 15 seconds.</p><p class="soft">Turn the volume up and the silent switch off, then press start.</p></div>
+<button class="go" id="p-go">Start listening for alarms</button>
+<div id="p-on" style="display:grid;gap:18px" hidden>
+<div id="p-face" data-s="wait"><h1 id="p-st">Waiting</h1><p id="p-sub">Start watching on the baby’s device</p></div>
+<p class="note">Keep this page open and the sound up. If the phone is locked or you switch apps, the alarm may not sound.</p>
+<img id="p-photo" alt="Latest photo from the baby’s device" hidden><p class="soft" id="p-ph" aria-live="polite" hidden></p>
+<div class="row"><button id="p-look">Take a photo</button><button id="p-live" aria-pressed="false">Repeat photos</button></div>
+<label>New photo every <select id="p-every"><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option></select></label>
+<div class="card"><h2>Play to the baby</h2><div class="row" id="p-clips"></div><button id="p-hush">Stop sound</button></div>
+<div class="row"><button id="p-pause">Pause 10 min</button><button id="p-test">Test the alarm</button></div>
+<div><h2>Events</h2><ul class="log" id="p-log"></ul></div></div>
+<button class="soft" id="p-back">Change role</button>
+</main>
+<div id="alarm" role="alertdialog" aria-labelledby="a-h" hidden><h2 id="a-h"></h2><img id="a-img" alt="Photo taken at the alert" hidden><p id="a-p"></p><button id="a-ok">I’m checking</button><button id="a-no">False alarm</button></div>
+<script src="engine.js"></script><script src="app.js"></script>
+</body></html>
